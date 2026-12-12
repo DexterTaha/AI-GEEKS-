@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f5f7">
+    <meta name="description" content="SecuriVax cold-chain box report.">
+    <title>Box report · SecuriVax</title>
+    <script>
+      (() => {
+        const saved = localStorage.getItem("securivax-box-pages-theme");
+        const theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f5f7;
+        --surface: #fff;
+        --surface-2: #f5f5f7;
+        --text: #1d1d1f;
+        --text-2: #424245;
+        --muted: #6e6e73;
+        --faint: #86868b;
+        --line: rgb(0 0 0 / 8%);
+        --line-strong: #aeaeb2;
+        --fill: #e9e9eb;
+        --accent: #35d0c3;
+        --accent-deep: #0b7a73;
+        --green: #157a52;
+        --amber: #f2b01e;
+        --red: #c93535;
+        --shadow: 0 8px 32px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 6%);
+        --nav: rgb(255 255 255 / 82%);
+        --band: rgb(53 208 195 / 18%);
+      }
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #000;
+        --surface: #1c1c1e;
+        --surface-2: #2c2c2e;
+        --text: #f5f5f7;
+        --text-2: #d1d1d6;
+        --muted: #a1a1a6;
+        --faint: #86868b;
+        --line: rgb(255 255 255 / 10%);
+        --line-strong: #6e6e73;
+        --fill: #2c2c2e;
+        --accent-deep: #35d0c3;
+        --shadow: 0 8px 32px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 6%);
+        --nav: rgb(28 28 30 / 88%);
+        --band: rgb(53 208 195 / 14%);
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, summary { font: inherit; }
+      :focus-visible { outline: 3px solid var(--accent-deep); outline-offset: 3px; }
+
+      .topbar {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 10;
+        display: none;
+        height: 56px;
+        border-bottom: 1px solid var(--line);
+        background: var(--nav);
+        backdrop-filter: blur(20px) saturate(180%);
+      }
+      .topbar-inner {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        width: min(1180px, 100%);
+        height: 100%;
+        margin: 0 auto;
+        padding: 0 30px;
+      }
+      .brand {
+        display: inline-flex;
+        width: fit-content;
+        align-items: center;
+        gap: 9px;
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 750;
+        letter-spacing: -.045em;
+        text-decoration: none;
+      }
+      .brand-mark {
+        display: grid;
+        width: 25px;
+        height: 25px;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #102a29;
+        font-size: 14px;
+        font-weight: 900;
+        letter-spacing: -.08em;
+      }
+      .nav-links { display: flex; align-items: center; gap: 5px; }
+      .nav-links a, .nav-links span {
+        padding: 7px 13px;
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 13px;
+        text-decoration: none;
+      }
+      .nav-links a[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 650; }
+      .nav-right { justify-self: end; }
+      .theme-toggle {
+        display: inline-grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+      .theme-toggle svg { width: 18px; height: 18px; }
+
+      .verdict-field {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        background: var(--verdict);
+        color: var(--verdict-text, #fff);
+      }
+      .verdict-field.use { --verdict: #157a52; --verdict-text: #fff; }
+      .verdict-field.discard { --verdict: #c93535; --verdict-text: #fff; }
+      .verdict-inner {
+        width: min(520px, 100%);
+        margin: 0 auto;
+        padding: max(16px, env(safe-area-inset-top)) 20px 52px;
+      }
+      .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+      .back-button, .hero-ring {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: rgb(255 255 255 / 16%);
+        color: inherit;
+        text-decoration: none;
+      }
+      .back-button svg { width: 22px; height: 22px; }
+      .hero-ring { width: 56px; height: 56px; background: transparent; }
+      .hero-ring svg { width: 56px; height: 56px; }
+      .ring-track, .ring-arc { fill: none; stroke: currentColor; stroke-width: 7; }
+      .ring-track { opacity: .27; }
+      .ring-arc { stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+      .hero-copy { margin-top: 24px; }
+      .product-name { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.025em; }
+      .hero-meta { margin: 3px 0 0; font-size: 15px; opacity: .8; }
+      .hero-word {
+        display: block;
+        overflow-wrap: anywhere;
+        margin: 32px 0 0;
+        font-size: clamp(70px, 15vw, 128px);
+        font-weight: 750;
+        line-height: .96;
+        letter-spacing: -.055em;
+        text-transform: uppercase;
+      }
+      .hero-note { max-width: 38ch; margin: 12px 0 0; font-size: 19px; font-weight: 550; line-height: 1.4; }
+      .desktop-verdict-data { display: none; }
+      .verdict-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 11px 0;
+        border-bottom: 1px solid rgb(255 255 255 / 22%);
+      }
+      .verdict-row:last-child { border-bottom: 0; }
+      .verdict-row span:first-child { opacity: .78; }
+      .verdict-row span:last-child { text-align: right; font-weight: 650; }
+
+      .sheet {
+        position: relative;
+        z-index: 1;
+        margin-top: -28px;
+        border-radius: 28px 28px 0 0;
+        background: var(--bg);
+      }
+      .shell {
+        width: min(520px, 100%);
+        margin: 0 auto;
+        padding: 20px 20px 120px;
+      }
+      .static-note {
+        margin: 0 0 18px;
+        padding: 10px 13px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: var(--surface-2);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .static-note strong { color: var(--text); }
+      .summary {
+        padding: 4px 18px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--surface);
+      }
+      .summary-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .summary-row:last-child { border-bottom: 0; }
+      .summary-row dt { color: var(--muted); }
+      .summary-row dd { margin: 0; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+      .actions { display: grid; gap: 10px; margin-top: 14px; }
+      .action-button {
+        display: flex;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        border: 1px solid var(--line-strong);
+        border-radius: 14px;
+        background: var(--surface);
+        color: var(--text);
+        font-weight: 650;
+      }
+      .action-button.primary { border-color: var(--text); background: var(--text); color: var(--bg); }
+      .action-button:disabled { cursor: not-allowed; opacity: .6; }
+      .data-list { margin: 14px 0 0; }
+      .data-row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+      .data-row:last-child { border-bottom: 0; }
+      .data-row dt { color: var(--muted); }
+      .data-row dd { margin: 0; font-weight: 600; text-align: right; }
+      .section-title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 37px 0 13px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+      .panel { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+      .reasons { overflow: hidden; }
+      .reason {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 15px;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .reason:last-child { border-bottom: 0; }
+      .reason-mark { display: grid; width: 23px; height: 23px; flex: none; place-items: center; border-radius: 50%; background: var(--surface-2); font-weight: 800; }
+      .reason small { display: block; margin-top: 3px; color: var(--muted); }
+      .cause { margin: 11px 1px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+      .forecast {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 22px;
+        align-items: center;
+        gap: 14px;
+        margin-top: 18px;
+        padding: 17px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--surface);
+        color: var(--text);
+      }
+      .forecast-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+      .forecast p { margin: 0; font-size: 15px; line-height: 1.45; }
+      .forecast-arrow { color: var(--faint); font-size: 24px; }
+      .history { overflow: hidden; margin: 0; padding: 0; list-style: none; }
+      .history li { display: flex; gap: 12px; padding: 13px 15px; border-bottom: 1px solid var(--line); }
+      .history li:last-child { border-bottom: 0; }
+      .history-dot { width: 10px; height: 10px; flex: none; margin-top: 5px; border-radius: 50%; background: var(--text); }
+      .history li:first-child .history-dot { background: var(--green); }
+      .history strong { display: block; font-size: 14px; line-height: 1.4; }
+      .history time { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
+      .trip-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      .trip-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+      .plot-panel { overflow: hidden; padding: 10px; }
+      .plot-panel svg { display: block; width: 100%; }
+      .plot-grid { stroke: var(--line); stroke-width: 1; }
+      .plot-axis { fill: var(--muted); font-size: 11px; }
+      .plot-safe { fill: var(--band); }
+      .plot-line { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .plot-break { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 4 4; }
+      .plot-budget { fill: var(--accent); fill-opacity: .3; stroke: var(--text); stroke-width: 1.8; }
+      .plot-caption { margin: 7px 4px 1px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+      .trip-hint { margin: 8px 4px 0; color: var(--muted); font-size: 12px; text-align: center; }
+      .group-list { display: grid; gap: 9px; margin-top: 12px; }
+      .group-card {
+        width: 100%;
+        padding: 13px 14px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface);
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 160ms ease, opacity 160ms ease, box-shadow 160ms ease;
+      }
+      .group-card[aria-pressed="true"] { border-color: var(--group-color); box-shadow: inset 3px 0 0 var(--group-color); }
+      .group-card.dim { opacity: .52; }
+      .group-top { display: flex; align-items: center; gap: 8px; }
+      .group-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--group-color); }
+      .group-name { font-size: 14px; font-weight: 700; }
+      .group-count { margin-left: auto; color: var(--muted); font-size: 11px; }
+      .group-label { display: block; margin-top: 7px; font-size: 14px; font-weight: 600; }
+      .group-stats, .group-impact, .group-time, .group-examples { display: block; margin-top: 5px; font-size: 12px; line-height: 1.5; }
+      .group-impact { font-weight: 650; }
+      .group-time, .group-examples { color: var(--muted); }
+      .eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .trip-description { margin: 12px 3px 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .details { display: grid; gap: 8px; }
+      .detail {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: var(--surface);
+      }
+      .detail summary {
+        display: flex;
+        min-height: 54px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        list-style: none;
+      }
+      .detail summary::-webkit-details-marker { display: none; }
+      .detail summary::after { content: "+"; color: var(--muted); font-size: 20px; font-weight: 400; }
+      .detail[open] summary::after { content: "−"; }
+      .detail-body { padding: 0 16px 16px; color: var(--text-2); font-size: 13px; line-height: 1.55; }
+      .detail-body p { margin: 0 0 10px; }
+      .detail-body p:last-child { margin-bottom: 0; }
+      .route-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+      .route-list li { position: relative; padding: 8px 0 8px 20px; border-left: 1px solid var(--line-strong); }
+      .route-list li::before { position: absolute; top: 14px; left: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); content: ""; }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+      th { color: var(--muted); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+      td:last-child, th:last-child { text-align: right; white-space: nowrap; }
+      .mini-verdict { display: inline-block; padding: 3px 7px; border-radius: 999px; background: var(--green); color: white; font-size: 10px; font-weight: 750; text-transform: uppercase; }
+      .mini-verdict.discard { background: var(--red); }
+      .disclaimer { margin: 30px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; text-align: center; }
+      .mobile-tabs {
+        position: fixed;
+        z-index: 10;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        left: 50%;
+        display: flex;
+        width: min(440px, calc(100% - 32px));
+        align-items: center;
+        justify-content: space-around;
+        min-height: 58px;
+        padding: 6px;
+        transform: translateX(-50%);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--nav);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(22px) saturate(180%);
+      }
+      .mobile-tabs a, .mobile-tabs span {
+        min-width: 65px;
+        padding: 9px 13px;
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+        text-decoration: none;
+      }
+      .mobile-tabs a[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 700; }
+      .not-found { width: min(520px, 100%); margin: 80px auto; padding: 20px; }
+      .not-found a { color: var(--accent-deep); }
+
+      @media (min-width: 900px) {
+        .topbar { display: block; }
+        .mobile-tabs { display: none; }
+        .verdict-inner { width: min(1180px, 100%); padding: 82px 40px 68px; }
+        .hero-copy { display: grid; grid-template-columns: minmax(0, 7fr) minmax(300px, 4fr); align-items: end; gap: 64px; margin-top: 30px; }
+        .hero-word { margin-top: 25px; font-size: clamp(110px, 13vw, 168px); }
+        .hero-note { font-size: 21px; }
+        .hero-ring { width: 116px; height: 116px; }
+        .hero-ring svg { width: 116px; height: 116px; }
+        .desktop-verdict-data { display: block; margin-top: 20px; }
+        .sheet { margin-top: -28px; }
+        .shell { width: min(1180px, 100%); padding: 34px 40px 95px; }
+        .main-grid { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr); align-items: start; gap: 48px; }
+        .left-column { position: sticky; top: 78px; max-height: calc(100vh - 100px); overflow: auto; scrollbar-width: thin; }
+        .left-column .section-title:first-child { margin-top: 0; }
+        .summary { padding: 4px 20px; }
+        .trip-panel { padding: 0; }
+      }
+      @media (max-width: 430px) {
+        .verdict-inner { padding-right: 18px; padding-left: 18px; }
+        .shell { padding-right: 18px; padding-left: 18px; }
+        .hero-word { font-size: clamp(64px, 16vw, 90px); }
+        .mobile-tabs a, .mobile-tabs span { min-width: 57px; padding-right: 7px; padding-left: 7px; font-size: 11px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./index.html" aria-label="SecuriVax box reports">
+          <span class="brand-mark" aria-hidden="true">S</span><span>SecuriVax</span>
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="./index.html" aria-current="page">Boxes</a>
+          <span>Live</span><span>Climate</span><span>Impact</span>
+        </nav>
+        <div class="nav-right">
+          <button class="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="app">
+      <p class="not-found">Loading box report…</p>
+    </main>
+
+    <script>
+      const reports = {
+        "BOX-CD-0729": {
+          id: "BOX-CD-0729",
+          product: "Measles-rubella (MR), freeze-dried",
+          quantity: "5,000 doses",
+          lot: "MR-24C729",
+          verdict: "USE",
+          verdictClass: "use",
+          action: "Safe to use",
+          budget: 12,
+          budgetLabel: "12% · over a year left",
+          witnesses: "4 custody records",
+          confidence: "Holds in 100% of scenarios",
+          route: "Kinshasa → Kananga",
+          status: "In transit",
+          storage: "2–8 °C",
+          currentTemp: "4.5 °C",
+          currentRh: "50%",
+          peak: "5.3 °C",
+          outOfRange: "0 h",
+          vvm: true,
+          reason: "Stayed within its safe range the whole time.",
+          likelyCause: "",
+          forecastLabel: "Carrier · Truck cold box Kinshasa–Kananga",
+          forecast: "Stays in range for the next 12 h. 77% of forecast runs keep it at 2–8 °C.",
+          loggerSays: "No alarm",
+          loggerNote: "Both say use it.",
+          confidenceSamples: "400 scenarios",
+          budgetRange: "6% · 13% · 19% (10th · median · 90th percentile)",
+          readings: 301,
+          groups: [
+            {
+              name: "In range, steady, standing",
+              readings: 196,
+              color: "#35d0c3",
+              stats: "33 h (65% of the trip) · 4.6 °C inside (3.9 to 5.3) · 26 °C outside · 55% RH",
+              impact: "64% of this trip’s budget use",
+              when: "3 stretches from 10 Dec 13:35 local (GMT+1) to Sat 15:07 local (GMT+1) · Kikwit antenne PEV, Kinshasa PEV national store and 1 more",
+              examples: "Fri 18:27 local (GMT+1), 4.6 °C (29 °C outside) · Fri 18:47 local (GMT+1), 4.5 °C (29 °C outside) · Sat 08:27 local (GMT+1), 4.6 °C (25 °C outside)"
+            },
+            {
+              name: "In range, steady, on the road",
+              readings: 105,
+              color: "#6d91c8",
+              stats: "18 h (35% of the trip) · 4.6 °C inside (4.3 to 5.0) · 26 °C outside · 50% RH",
+              impact: "36% of this trip’s budget use",
+              when: "2 stretches from 11 Dec 01:35 local (GMT+1) to Sat 14:47 local (GMT+1) · Truck cold box Kinshasa–Kananga",
+              examples: "11 Dec 08:05 local (GMT+1), 4.7 °C (24 °C outside) · 11 Dec 09:05 local (GMT+1), 4.6 °C (26 °C outside) · Sat 09:37 local (GMT+1), 4.6 °C (27 °C outside)"
+            }
+          ],
+          history: [
+            ["Loaded into Kinshasa PEV national store", "Dec 10, 12:35 PM GMT+0"],
+            ["Loaded into Truck cold box Kinshasa–Kananga", "Dec 11, 12:35 AM GMT+0"],
+            ["Loaded into Kikwit antenne PEV", "Dec 11, 12:07 PM GMT+0"],
+            ["Loaded into Truck cold box Kinshasa–Kananga", "Sat, 08:07 AM GMT+0"]
+          ],
+          legs: [
+            "Kinshasa PEV national store",
+            "Truck cold box Kinshasa–Kananga",
+            "Kikwit antenne PEV",
+            "Truck cold box Kinshasa–Kananga"
+          ],
+          profile: [[4.85,.12],[4.32,.12],[4.28,.12],[4,.12],[4.22,.1201],[4.58,.1201],[4.85,.1201],[4.99,.1201],[5.22,.1201],[5.03,.1201],[4.38,.1201],[4.24,.1202],[4.1,.1202],[4.65,.1202],[4.63,.1202],[4.57,.1202],[4.42,.1202],[4.68,.1202],[4.48,.1202],[4.48,.1202],[4.59,.1203],[4.46,.1203],[4.71,.1203],[4.52,.1203],[4.49,.1203],[4.86,.1203],[5.08,.1203],[5.26,.1204],[4.89,.1204],[4.67,.1204],[4.32,.1204],[4.09,.1204],[4.42,.1204],[4.26,.1204],[4.75,.1205],[5.04,.1205],[5.13,.1205],[5.18,.1205],[4.64,.1205],[4.36,.1205],[4.31,.1205],[4.41,.1206],[4.41,.1206],[4.62,.1206],[5,.1206],[4.45,.1206],[4.69,.1206],[4.8,.1206],[4.54,.1206],[4.6,.1207],[4.48,.1207],[4.81,.1207]],
+          breaks: [13,25,45],
+          comparisons: [
+            ["Oral polio vaccine (OPV)", "0.9%", "USE"],
+            ["Measles-rubella (MR), freeze-dried", "0.1%", "USE"],
+            ["Pentavalent (DTP-HepB-Hib), liquid", "0.1%", "USE"],
+            ["HPV vaccine", "0.0%", "USE"],
+            ["Malaria rapid test (RDT)", "0.0%", "USE"],
+            ["HIV rapid test", "0.0%", "USE"],
+            ["R21/Matrix-M malaria vaccine", "0.1%", "USE"],
+            ["RTS,S/AS01 malaria vaccine", "0.1%", "USE"],
+            ["Comirnaty (thawed)", "2.7%", "USE"],
+            ["Spikevax (thawed)", "6.4%", "USE"],
+            ["Nuvaxovid (protein)", "0.1%", "USE"],
+            ["Flucelvax (influenza, cell-based)", "0.1%", "USE"]
+          ]
+        },
+        "BOX-NG-0442": {
+          id: "BOX-NG-0442",
+          product: "Comirnaty (thawed)",
+          quantity: "3,000 doses",
+          lot: "FP-24N442",
+          verdict: "DISCARD",
+          verdictClass: "discard",
+          action: "Set the box aside and report it",
+          budget: 100,
+          budgetLabel: "100% · 4.2× the budget",
+          witnesses: "4 custody records",
+          confidence: "Holds in 100% of scenarios",
+          route: "Lagos → Kano",
+          status: "In transit",
+          storage: "2–8 °C",
+          currentTemp: "4.7 °C",
+          currentRh: "50%",
+          peak: "34.1 °C",
+          outOfRange: "11.1 h above 8 °C",
+          vvm: false,
+          reason: "Heat budget used up (418%): the end point (label claims, illustrative) has been reached.",
+          reason2: "Above 8 °C for 11.1 h in Truck cold box Lagos–Kano (peak 34.1 °C), using 386% of the budget.",
+          likelyCause: "sun or a closed vehicle heating the carrier · from the rules",
+          forecastLabel: "Carrier · Truck cold box Lagos–Kano",
+          forecast: "Warms past 8 °C in 2.1 h. 99% chance within 12 h.",
+          loggerSays: "Excursion: discard",
+          loggerNote: "Both say discard.",
+          confidenceSamples: "400 scenarios",
+          budgetRange: "354% · 419% · 508% (10th · median · 90th percentile)",
+          readings: 253,
+          groups: [
+            {
+              name: "In range, steady, standing",
+              readings: 124,
+              color: "#35d0c3",
+              stats: "21 h (49% of the trip) · 4.6 °C inside (3.8 to 5.3) · 22 °C outside · 55% RH",
+              impact: "0% of this trip’s budget use",
+              when: "3 stretches from 10 Dec 21:36 local (GMT+1) to Sat 15:13 local (GMT+1) · Kaduna state cold room, Lagos federal cold store and 1 more",
+              examples: "11 Dec 00:06 local (GMT+1), 4.6 °C (22 °C outside) · Fri 23:43 local (GMT+1), 4.9 °C (22 °C outside) · Sat 06:53 local (GMT+1), 4.3 °C (21 °C outside)"
+            },
+            {
+              name: "In range, steady, on the road",
+              readings: 65,
+              color: "#6d91c8",
+              stats: "11 h (26% of the trip) · 5.1 °C inside (4.4 to 16.1) · 27 °C outside · 50% RH",
+              impact: "30 min above the range · 0% of this trip’s budget use",
+              when: "2 stretches from 11 Dec 05:36 local (GMT+1) to Sat 14:53 local (GMT+1) · Truck cold box Lagos–Kano",
+              examples: "11 Dec 09:26 local (GMT+1), 4.7 °C (25 °C outside) · 11 Dec 10:06 local (GMT+1), 4.6 °C (26 °C outside) · 11 Dec 10:56 local (GMT+1), 4.6 °C (28 °C outside)"
+            },
+            {
+              name: "Above 8 °C",
+              readings: 64,
+              color: "#d45342",
+              stats: "11 h (25% of the trip) · 30.6 °C inside (17.9 to 34.1) · 29 °C outside · 50% RH",
+              impact: "11 h above the range · 100% of this trip’s budget use",
+              when: "11 Dec 13:06 local (GMT+1) to Fri 23:36 local (GMT+1) · Truck cold box Lagos–Kano",
+              examples: "Fri 18:36 local (GMT+1), 33.5 °C (30 °C outside) · Fri 19:26 local (GMT+1), 33.0 °C (29 °C outside) · Fri 20:16 local (GMT+1), 32.3 °C (27 °C outside)"
+            }
+          ],
+          history: [
+            ["Loaded into Lagos federal cold store", "Dec 10, 08:36 PM GMT+0"],
+            ["Loaded into Truck cold box Lagos–Kano", "Dec 11, 04:36 AM GMT+0"],
+            ["Loaded into Kaduna state cold room", "Fri, 10:43 PM GMT+0"],
+            ["Loaded into Truck cold box Lagos–Kano", "Sat, 10:43 AM GMT+0"]
+          ],
+          legs: [
+            "Lagos federal cold store",
+            "Truck cold box Lagos–Kano",
+            "Kaduna state cold room",
+            "Truck cold box Lagos–Kano"
+          ],
+          profile: [[4.93,.3],[4.81,.3005],[4.67,.301],[4.56,.3014],[3.98,.3018],[4.17,.3022],[4.3,.3026],[4.34,.303],[4.59,.3034],[5.02,.3039],[4.69,.3043],[4.5,.3047],[4.52,.3052],[4.46,.3056],[4.56,.3061],[4.59,.3065],[4.58,.307],[4.58,.3074],[7.89,.3079],[19.97,.3159],[26.8,.3729],[30.58,.5422],[32.6,.8499],[33.57,1.2825],[33.79,1.7723],[33.94,2.2923],[33.56,2.7599],[32.59,3.1686],[31.43,3.5067],[30.21,3.7653],[28.81,3.9624],[27.53,4.1063],[4.87,4.1704],[5.04,4.1709],[5.24,4.1714],[4.8,4.1719],[4.81,4.1724],[4.31,4.1728],[4.18,4.1732],[3.94,4.1736],[4.25,4.174],[4.4,4.1744],[4.61,4.1749],[4.66,4.1753],[4.82,4.1758],[5.2,4.1763],[4.97,4.1768],[4.68,4.1772],[4.55,4.1776],[4.61,4.1781],[4.62,4.1786],[4.74,4.1787]],
+          breaks: [10,33,48],
+          comparisons: [
+            ["Oral polio vaccine (OPV)", "10.8%", "USE"],
+            ["Measles-rubella (MR), freeze-dried", "1.4%", "USE"],
+            ["Pentavalent (DTP-HepB-Hib), liquid", "1.4%", "USE"],
+            ["HPV vaccine", "0.6%", "USE"],
+            ["Malaria rapid test (RDT)", "0.1%", "USE"],
+            ["HIV rapid test", "0.1%", "USE"],
+            ["R21/Matrix-M malaria vaccine", "1.4%", "USE"],
+            ["RTS,S/AS01 malaria vaccine", "1.4%", "USE"],
+            ["Comirnaty (thawed)", "387.9%", "DISCARD"],
+            ["Spikevax (thawed)", "122.2%", "DISCARD"],
+            ["Nuvaxovid (protein)", "2.8%", "USE"],
+            ["Flucelvax (influenza, cell-based)", "2.8%", "USE"]
+          ]
+        }
+      };
+
+      const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+      const formatNumber = (value) => Number(value).toLocaleString("en-US");
+
+      function ring(value) {
+        const amount = Math.max(0, Math.min(100, value));
+        return `<svg viewBox="0 0 100 100" role="img" aria-label="${amount}% of stability budget used">
+          <circle class="ring-track" cx="50" cy="50" r="40"></circle>
+          <circle class="ring-arc" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${amount} ${100 - amount}"></circle>
+          <path d="${amount === 100 ? "M39 39l22 22m0-22L39 61" : "M35 51l11 11 20-22"}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>`;
+      }
+
+      function profileCharts(report) {
+        const width = 660, left = 44, right = 12, plotWidth = width - left - right;
+        const temps = report.profile.map((point) => point[0]);
+        const min = Math.min(1, ...temps) - 1;
+        const max = Math.max(9, ...temps) + 1;
+        const top = 14, plotHeight = 160;
+        const y = (temp) => top + (max - temp) / (max - min) * plotHeight;
+        const x = (index) => left + index / Math.max(1, report.profile.length - 1) * plotWidth;
+        const path = report.profile.map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)},${y(point[0]).toFixed(1)}`).join(" ");
+        const safeTop = y(8), safeBottom = y(2);
+        const cuts = report.breaks.map((index) => `<line class="plot-break" x1="${x(index).toFixed(1)}" x2="${x(index).toFixed(1)}" y1="${top}" y2="${top + plotHeight}"></line>`).join("");
+        const budgetMax = Math.max(1.05, ...report.profile.map((point) => point[1] * 1.05));
+        const budgetY = (value) => 15 + (budgetMax - value) / budgetMax * 54;
+        const budgetPath = report.profile.map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)},${budgetY(point[1]).toFixed(1)}`).join(" ");
+        return `<figure class="panel plot-panel">
+          <svg viewBox="0 0 ${width} 194" role="img" aria-label="Temperature readings over the trip, ${Math.min(...temps).toFixed(1)} to ${Math.max(...temps).toFixed(1)} degrees Celsius">
+            <rect class="plot-safe" x="${left}" y="${safeTop.toFixed(1)}" width="${plotWidth}" height="${(safeBottom - safeTop).toFixed(1)}"></rect>
+            <line class="plot-grid" x1="${left}" x2="${width - right}" y1="${y(8).toFixed(1)}" y2="${y(8).toFixed(1)}"></line>
+            <line class="plot-grid" x1="${left}" x2="${width - right}" y1="${y(2).toFixed(1)}" y2="${y(2).toFixed(1)}"></line>
+            ${cuts}<path class="plot-line" d="${path}"></path>
+            <text class="plot-axis" x="5" y="${(y(8) + 4).toFixed(1)}">8°</text>
+            <text class="plot-axis" x="5" y="${(y(2) + 4).toFixed(1)}">2°</text>
+            <text class="plot-axis" x="${left}" y="190">Start of trip</text>
+            <text class="plot-axis" x="${width - right}" y="190" text-anchor="end">Latest reading</text>
+          </svg>
+          <p class="plot-caption">The pale band is the labelled safe range. Dotted lines mark a change of hands.</p>
+          <p class="eyebrow" style="margin:15px 4px 4px">Stability budget used over time</p>
+          <svg viewBox="0 0 ${width} 86" role="img" aria-label="Stability budget rises to ${report.budgetLabel}">
+            <line class="plot-grid" x1="${left}" x2="${width - right}" y1="${budgetY(1).toFixed(1)}" y2="${budgetY(1).toFixed(1)}"></line>
+            <path class="plot-budget" d="${budgetPath} L${width - right},${budgetY(0)} L${left},${budgetY(0)} Z"></path>
+            <text class="plot-axis" x="${width - right}" y="${(budgetY(1) - 4).toFixed(1)}" text-anchor="end">100%</text>
+            <text class="plot-axis" x="${width - right}" y="82" text-anchor="end">Now: ${escapeHtml(report.budgetLabel)}</text>
+          </svg>
+        </figure>`;
+      }
+
+      function render(report) {
+        document.title = `${report.id} · SecuriVax`;
+        const groups = report.groups.map((group, index) => `
+          <button class="group-card" type="button" style="--group-color:${group.color}" aria-pressed="false" data-group="${index}">
+            <span class="group-top"><span class="group-dot"></span><span class="group-name">Group ${index + 1}</span><span class="group-count">${formatNumber(group.readings)} readings</span></span>
+            <span class="group-label">${escapeHtml(group.name)}</span>
+            <span class="group-stats">${escapeHtml(group.stats)}</span>
+            <span class="group-impact">${escapeHtml(group.impact)}</span>
+            <span class="group-time">${escapeHtml(group.when)}</span>
+            <span class="group-examples">Examples: ${escapeHtml(group.examples)}</span>
+          </button>`).join("");
+        const history = report.history.map(([label, time]) => `
+          <li><span class="history-dot" aria-hidden="true"></span><span><strong>${escapeHtml(label)}</strong><time>${escapeHtml(time)}</time></span></li>`).join("");
+        const route = report.legs.map((leg) => `<li>${escapeHtml(leg)}</li>`).join("");
+        const comparisons = report.comparisons.map(([name, budget, verdict]) => `
+          <tr><td>${escapeHtml(name)}</td><td>${escapeHtml(budget)}</td><td><span class="mini-verdict${verdict === "DISCARD" ? " discard" : ""}">${verdict === "DISCARD" ? "Discard" : "Use"}</span></td></tr>`).join("");
+        const why = `
+          <div class="reason"><span class="reason-mark" aria-hidden="true">${report.verdictClass === "discard" ? "!" : "✓"}</span><span>${escapeHtml(report.reason)}<small>Decides the verdict</small></span></div>
+          ${report.reason2 ? `<div class="reason"><span class="reason-mark" aria-hidden="true">i</span><span>${escapeHtml(report.reason2)}<small>Good to know</small></span></div>` : ""}`;
+        const vvm = report.vvm ? `<button class="action-button primary" type="button" disabled title="This static page is read-only">◇ &nbsp; Check the VVM label</button>` : "";
+        document.getElementById("app").innerHTML = `
+          <section class="verdict-field ${report.verdictClass}" aria-label="Verdict: ${report.verdict === "USE" ? "Use" : "Discard"}">
+            <div class="verdict-inner">
+              <div class="hero-top">
+                <a class="back-button" href="./index.html" aria-label="Back to box selection">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                </a>
+                <span class="hero-ring">${ring(report.budget)}</span>
+              </div>
+              <div class="hero-copy">
+                <div>
+                  <p class="product-name">${escapeHtml(report.product)}</p>
+                  <p class="hero-meta">${escapeHtml(report.id)} · ${escapeHtml(report.quantity)}</p>
+                  <h1 class="hero-word">${report.verdict === "USE" ? "Use" : "Discard"}</h1>
+                  <p class="hero-note">${escapeHtml(report.action)}</p>
+                </div>
+                <dl class="desktop-verdict-data">
+                  <div class="verdict-row"><span>Budget used</span><span>${escapeHtml(report.budgetLabel)}</span></div>
+                  <div class="verdict-row"><span>Witnesses</span><span>${escapeHtml(report.witnesses)}</span></div>
+                  <div class="verdict-row"><span>Confidence</span><span>${escapeHtml(report.confidence)}</span></div>
+                </dl>
+              </div>
+            </div>
+          </section>
+          <div class="sheet">
+            <div class="shell">
+              <p class="static-note"><strong>Static snapshot.</strong> Information and charts below are fixed to the captured demo report. To scan a label, move a box or see live readings, open the full app.</p>
+              <div class="main-grid">
+                <section class="left-column" aria-label="Box status">
+                  <dl class="summary">
+                    <div class="summary-row"><dt>Budget used</dt><dd>${escapeHtml(report.budgetLabel)}</dd></div>
+                    <div class="summary-row"><dt>Witnesses</dt><dd>${escapeHtml(report.witnesses)}</dd></div>
+                    <div class="summary-row"><dt>Confidence</dt><dd>${escapeHtml(report.confidence)}</dd></div>
+                  </dl>
+                  <div class="actions">${vvm}<button class="action-button" type="button" disabled title="This static page is read-only">Move this box</button></div>
+                  <dl class="data-list">
+                    <div class="data-row"><dt>Status</dt><dd>${escapeHtml(report.status)}</dd></div>
+                    <div class="data-row"><dt>Route</dt><dd>${escapeHtml(report.route)}</dd></div>
+                  </dl>
+                  <h2 class="section-title">Journey</h2>
+                  <ol class="route-list">${route}</ol>
+                </section>
+
+                <section class="right-column" aria-label="Report details">
+                  <h2 class="section-title">Why</h2>
+                  <div class="panel reasons">${why}</div>
+                  ${report.likelyCause ? `<p class="cause"><strong style="color:var(--text)">Likely cause:</strong> ${escapeHtml(report.likelyCause)}</p>` : ""}
+                  <div class="forecast">
+                    <span><span class="forecast-label">${escapeHtml(report.forecastLabel)}</span><p>${escapeHtml(report.forecast)}</p></span>
+                    <span class="forecast-arrow" aria-hidden="true">›</span>
+                  </div>
+
+                  <h2 class="section-title"><span>History</span><span>${report.history.length} events</span></h2>
+                  <ol class="panel history">${history}</ol>
+
+                  <h2 class="section-title"><span>Trip conditions</span><span class="trip-count">${formatNumber(report.readings)} readings · ${report.groups.length} groups</span></h2>
+                  <div class="panel plot-panel">
+                    <svg id="conditions-plot" viewBox="0 0 660 170" role="img" aria-label="Temperature readings from ${formatNumber(report.readings)} trip observations">
+                      <rect class="plot-safe" x="45" y="24" width="600" height="100"></rect>
+                      <line class="plot-grid" x1="45" x2="645" y1="24" y2="24"></line>
+                      <line class="plot-grid" x1="45" x2="645" y1="124" y2="124"></line>
+                      <text class="plot-axis" x="7" y="29">8 °C</text><text class="plot-axis" x="7" y="129">2 °C</text>
+                      <path class="plot-line" d="${(() => {
+                        const vals = report.profile.map((point) => point[0]);
+                        const min = Math.min(1, ...vals) - 1, max = Math.max(9, ...vals) + 1;
+                        return vals.map((value, index) => {
+                          const px = 45 + index / Math.max(1, vals.length - 1) * 600;
+                          const py = 24 + (max - value) / (max - min) * 100;
+                          return `${index ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`;
+                        }).join(" ");
+                      })()}"></path>
+                      ${report.breaks.map((index) => `<line class="plot-break" x1="${(45 + index / (report.profile.length - 1) * 600).toFixed(1)}" x2="${(45 + index / (report.profile.length - 1) * 600).toFixed(1)}" y1="20" y2="128"></line>`).join("")}
+                      <text class="plot-axis" x="45" y="154">Start of trip</text><text class="plot-axis" x="645" y="154" text-anchor="end">Latest reading</text>
+                    </svg>
+                    <p class="trip-hint">Readings over time · dashed lines mark a change of hands</p>
+                  </div>
+                  <div class="group-list">${groups}</div>
+                  <p class="trip-description">Each recorded reading contributes to the trip history. Colours separate groups taken in similar conditions; select a group to focus it.</p>
+
+                  <h2 class="section-title">More detail</h2>
+                  <div class="details">
+                    <details class="detail">
+                      <summary>Temperature over the trip</summary>
+                      <div class="detail-body">
+                        ${profileCharts(report)}
+                        <p>The pale band is the labelled safe range. Heat adds damage; cold cannot buy it back.</p>
+                      </div>
+                    </details>
+                    <details class="detail">
+                      <summary>Where it has been</summary>
+                      <div class="detail-body"><ol class="route-list">${route}</ol><p style="margin-top:10px">Origin → destination: ${escapeHtml(report.route)}. Route readings are recorded by the carrier sensor.</p></div>
+                    </details>
+                    <details class="detail">
+                      <summary>What a threshold logger would say</summary>
+                      <div class="detail-body"><p><strong>${escapeHtml(report.loggerSays)}</strong></p><p>${escapeHtml(report.loggerNote)}</p><p>Time above the labelled range: ${escapeHtml(report.outOfRange)}.</p></div>
+                    </details>
+                    <details class="detail">
+                      <summary>The numbers</summary>
+                      <div class="detail-body">
+                        <p>Product: ${escapeHtml(report.product)} · lot ${escapeHtml(report.lot)}.</p>
+                        <p>Labelled storage range: ${escapeHtml(report.storage)} · peak recorded temperature: ${escapeHtml(report.peak)} · current reading: ${escapeHtml(report.currentTemp)} at ${escapeHtml(report.currentRh)} relative humidity.</p>
+                        <p>Stability budget: ${escapeHtml(report.budgetLabel)} · confidence ${escapeHtml(report.confidence)} from ${escapeHtml(report.confidenceSamples)}.</p>
+                        <p>Budget estimates (10th percentile · median · 90th percentile): ${escapeHtml(report.budgetRange)}.</p>
+                      </div>
+                    </details>
+                    <details class="detail">
+                      <summary>Same trip, other products</summary>
+                      <div class="detail-body">
+                        <p>Illustrative counterfactual: apply each product’s stability model to this recorded trip.</p>
+                        <div class="table-wrap"><table><thead><tr><th>Product</th><th>Budget</th><th>Verdict</th></tr></thead><tbody>${comparisons}</tbody></table></div>
+                      </div>
+                    </details>
+                  </div>
+                  <p class="disclaimer">Decision support with a human in the loop. Not a clinical determination.</p>
+                </section>
+              </div>
+            </div>
+          </div>
+          <nav class="mobile-tabs" aria-label="Main">
+            <a href="./index.html" aria-current="page">Boxes</a><span>Live</span><span>Climate</span><span>Impact</span>
+          </nav>`;
+
+        document.querySelectorAll(".group-card").forEach((button) => {
+          button.addEventListener("click", () => {
+            const wasSelected = button.getAttribute("aria-pressed") === "true";
+            document.querySelectorAll(".group-card").forEach((card) => {
+              card.setAttribute("aria-pressed", "false");
+              card.classList.remove("dim");
+            });
+            if (!wasSelected) {
+              button.setAttribute("aria-pressed", "true");
+              document.querySelectorAll(".group-card").forEach((card) => {
+                if (card !== button) card.classList.add("dim");
+              });
+            }
+          });
+        });
+        document.querySelector(".theme-toggle").addEventListener("click", () => {
+          const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+          document.documentElement.dataset.theme = next;
+          localStorage.setItem("securivax-box-pages-theme", next);
+        });
+      }
+
+      const requestedId = new URLSearchParams(location.search).get("id");
+      const report = reports[requestedId];
+      if (report) {
+        render(report);
+      } else {
+        document.title = "Box not found · SecuriVax";
+        document.getElementById("app").innerHTML = `<section class="not-found"><p class="eyebrow">Product</p><h1>Box not found</h1><p>No static report exists for <strong>${escapeHtml(requestedId || "that box")}</strong>.</p><a href="./index.html">Choose one of the available boxes</a></section>`;
+      }
+    </script>
+  </body>
+</html>
